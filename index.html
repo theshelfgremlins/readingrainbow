@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<title>your book dealer — demo</title>
+<style>
+  :root {
+    --bg: #0f0e17; --surface: #1a1929; --surface2: #252440;
+    --border: #2e2b50; --accent: #9b72cf; --accent2: #e06c9f;
+    --text: #fffffe; --muted: #a7a9be; --dl-color: #22c55e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; min-height: 100vh; }
+
+  /* Nav */
+  .nav { background: linear-gradient(135deg,#1a1929,#0f0e17); border-bottom: 1px solid var(--border); padding: 12px 20px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 100; }
+  .nav-logo { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .nav-logo-icon { font-size: 20px; }
+  .nav-logo-text { font-size: 14px; font-weight: 800; background: linear-gradient(90deg,var(--accent),var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; white-space: nowrap; }
+  .demo-badge { background: rgba(155,114,207,.2); border: 1px solid var(--accent); color: var(--accent); font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; letter-spacing: 1px; text-transform: uppercase; flex-shrink: 0; }
+  .nav-count { font-size: 11px; color: var(--muted); }
+
+  /* Banner */
+  .demo-banner { background: rgba(155,114,207,.1); border-bottom: 1px solid var(--border); padding: 10px 20px; font-size: 12px; color: var(--muted); text-align: center; line-height: 1.5; }
+  .demo-banner strong { color: var(--accent); }
+
+  /* Grid */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px,1fr)); gap: 14px; padding: 20px; align-items: stretch; }
+
+  /* Cards */
+  .book-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; transition: transform .15s, border-color .15s; }
+  @media (hover: hover) { .book-card:hover { transform: translateY(-3px); border-color: var(--accent); box-shadow: 0 8px 24px rgba(155,114,207,.18); } }
+  .book-cover { height: 220px; position: relative; overflow: hidden; cursor: pointer; flex-shrink: 0; }
+  .book-cover img { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity .4s, transform .3s; opacity: 0; position: absolute; top: 0; left: 0; }
+  .book-cover img.loaded { opacity: 1; }
+  @media (hover: hover) { .book-card:hover .book-cover img, .book-card:hover .cover-ph { transform: scale(1.04); } }
+  .cover-ph { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; transition: transform .3s; }
+  .b-init { font-size: 44px; font-weight: 800; opacity: .85; }
+  .b-num { position: absolute; top: 8px; left: 8px; background: rgba(0,0,0,.75); color: #fff; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 20px; backdrop-filter: blur(4px); z-index: 3; }
+  .b-part { position: absolute; bottom: 0; left: 0; right: 0; background: rgba(155,114,207,.92); color: #fff; font-size: 11px; font-weight: 800; padding: 5px 8px; text-align: center; letter-spacing: .5px; z-index: 3; text-transform: uppercase; }
+  .book-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(9,8,20,.97) 0%, rgba(9,8,20,.75) 45%, transparent 75%); display: flex; flex-direction: column; justify-content: flex-end; padding: 11px; z-index: 2; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  @media (hover: hover) { .book-card:hover .book-overlay { opacity: 1; } }
+  .book-card.revealed .book-overlay { opacity: 1; }
+  .ov-title { font-size: 12px; font-weight: 700; line-height: 1.3; color: #fff; margin-bottom: 3px; }
+  .ov-author { font-size: 11px; color: rgba(255,255,255,.65); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ov-series { font-size: 10px; color: var(--accent); margin-top: 4px; }
+  .book-info { padding: 9px 10px 10px; display: flex; flex-direction: column; gap: 7px; }
+  .demo-dl { display: flex; align-items: center; justify-content: center; gap: 6px; background: var(--surface2); color: var(--muted); padding: 9px; border-radius: 10px; font-size: 12px; font-weight: 600; width: 100%; border: 1px solid var(--border); cursor: default; font-family: inherit; }
+  .b-actions { display: flex; gap: 6px; }
+  .act-btn { flex: 1; display: flex; align-items: center; justify-content: center; padding: 7px 4px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface2); color: var(--muted); font-size: 11px; font-weight: 600; cursor: pointer; font-family: inherit; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+  <div class="nav-logo">
+    <span class="nav-logo-icon">🎧</span>
+    <span class="nav-logo-text">your book dealer</span>
+  </div>
+  <span class="demo-badge">Demo</span>
+  <span class="nav-count">10 books</span>
+</div>
+
+<div class="demo-banner">
+  <strong>This is a demo.</strong> Showing 10 books from a library of 1,000+. Downloads are disabled in this preview.
+</div>
+
+<div class="grid" id="grid"></div>
+
+<script>
+const LIBRARY = [
+  {id:1,title:"The Creative Act",author:"Rick Rubin",series:"",bookNum:"",folder:"Standalones",filename:"The Creative Act - Rick Rubin.m4b"},
+  {id:2,title:"Big Dumb Eyes",author:"Nate Bargatze",series:"",bookNum:"",folder:"Standalones",filename:"Big Dumb Eyes - Nate Bargatze.m4b"},
+  {id:3,title:"The Bewitching",author:"Silvia Moreno-Garcia",series:"",bookNum:"",folder:"Standalones",filename:"The Bewitching - Silvia Moreno-Garcia.m4b"},
+  {id:4,title:"From Here to the Great Unknown",author:"Lisa Marie Presley & Riley Keough",series:"",bookNum:"",folder:"Standalones",filename:"From Here to the Great Unknown - Lisa Marie Presley & Riley Keough.m4b"},
+  {id:5,title:"Not Quite Dead Yet",author:"Holly Jackson",series:"",bookNum:"",folder:"Standalones",filename:"Not Quite Dead Yet - Holly Jackson.m4b"},
+  {id:6,title:"Our Infinite Fates",author:"Laura Steven",series:"",bookNum:"",folder:"Standalones",filename:"Our Infinite Fates - Laura Steven.m4b"},
+  {id:7,title:"Quicksilver",author:"Callie Hart",series:"Fae & Alchemy",bookNum:"1",folder:"Fae & Alchemy",filename:"Quicksilver - Callie Hart - Fae & Alchemy #1.m4b"},
+  {id:8,title:"Red Rising",author:"Pierce Brown",series:"Red Rising Saga",bookNum:"1",part:"Part 1 of 2",folder:"Red Rising Saga",filename:"Red Rising Part 1 of 2 - Pierce Brown.m4b"},
+  {id:9,title:"Red Rising",author:"Pierce Brown",series:"Red Rising Saga",bookNum:"1",part:"Part 2 of 2",folder:"Red Rising Saga",filename:"Red Rising Part 2 of 2 - Pierce Brown.m4b"},
+  {id:10,title:"Six of Crows",author:"Leigh Bardugo",series:"Six of Crows Duology",bookNum:"1",folder:"Six of Crows Duology",filename:"Six of Crows - Leigh Bardugo - Six of Crows Duology #1.m4b"}
+];
+
+const PALETTES = [
+  ['#1a1042','#9b72cf'],['#2a1a0d','#cf8e4e'],['#0d2a1f','#4ecf8e'],
+  ['#2a0d1a','#cf4e6e'],['#0d1a2a','#4e8ecf'],['#1a2a0d','#8ecf4e'],
+  ['#2a2a0d','#cfcf4e'],['#1a0d2a','#8e4ecf'],['#0d2a2a','#4ecfcf'],
+  ['#2a0d0d','#cf4e4e']
+];
+
+function pal(s) {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) & 0xffffffff;
+  return PALETTES[Math.abs(h) % PALETTES.length];
+}
+
+function initials(title) {
+  return title.replace(/^(the|a|an)\s+/i,'').split(/\s+/).slice(0,2).map(w=>w[0]?.toUpperCase()||'').join('');
+}
+
+function fetchCover(book, img) {
+  const titleClean = book.title.replace(/[:#!?]/g,'').trim();
+  const author1 = (book.author||'').split(',')[0].trim();
+  const term = encodeURIComponent(author1 ? `${titleClean} ${author1}` : titleClean);
+  fetch(`https://itunes.apple.com/search?term=${term}&entity=audiobook&limit=5&media=audiobook`)
+    .then(r => r.json())
+    .then(d => {
+      const item = d?.results?.[0];
+      if (item?.artworkUrl100) {
+        const src = item.artworkUrl100.replace(/\d+x\d+bb/,'512x512bb').replace('http:','https:');
+        img.src = src;
+        img.onload = () => img.classList.add('loaded');
+      }
+    }).catch(()=>{});
+}
+
+function cardCoverTap(id, e) {
+  const card = e.currentTarget.closest('.book-card');
+  const isTouch = !window.matchMedia('(hover: hover)').matches;
+  if (isTouch && card && !card.classList.contains('revealed')) {
+    document.querySelectorAll('.book-card.revealed').forEach(c => c.classList.remove('revealed'));
+    card.classList.add('revealed');
+    e.stopPropagation();
+    return;
+  }
+}
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.book-card'))
+    document.querySelectorAll('.book-card.revealed').forEach(c => c.classList.remove('revealed'));
+});
+
+function renderGrid() {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = LIBRARY.map(book => {
+    const [bg, fg] = pal(book.title + book.author);
+    const seriesLabel = book.series && book.folder !== 'Standalones' ? book.series : null;
+    return `<div class="book-card">
+      <div class="book-cover" onclick="cardCoverTap(${book.id},event)">
+        <div class="cover-ph" style="background:linear-gradient(135deg,${bg},${bg}cc)">
+          <span class="b-init" style="color:${fg}">${initials(book.title)}</span>
+        </div>
+        <img src="" alt="" id="cover-${book.id}"/>
+        ${book.bookNum ? `<span class="b-num">#${book.bookNum}</span>` : ''}
+        ${book.part ? `<span class="b-part">${book.part}</span>` : ''}
+        <div class="book-overlay">
+          <div class="ov-title">${book.title}</div>
+          ${book.author ? `<div class="ov-author">${book.author}</div>` : ''}
+          ${seriesLabel ? `<div class="ov-series">📚 ${seriesLabel}</div>` : ''}
+        </div>
+      </div>
+      <div class="book-info">
+        <button class="demo-dl">⬇ Download</button>
+        <div class="b-actions">
+          <button class="act-btn">○ Listened</button>
+          <button class="act-btn">☆ Saved</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Lazy-load covers
+  LIBRARY.forEach(book => {
+    const img = document.getElementById('cover-' + book.id);
+    if (img) fetchCover(book, img);
+  });
+}
+
+renderGrid();
+</script>
+</body>
+</html>
