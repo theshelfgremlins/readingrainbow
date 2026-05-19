@@ -1,0 +1,12 @@
+[build]
+  edge_functions = "netlify/edge-functions"
+
+[[edge_functions]]
+  function = "proxy"
+  path = "/proxy"
+
+[[headers]]
+  for = "/proxy"
+  [headers.values]
+    Cache-Control = "no-store, no-cache, must-revalidate, private"
+    Netlify-CDN-Cache-Control = "no-store"
